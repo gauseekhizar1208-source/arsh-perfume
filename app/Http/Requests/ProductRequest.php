@@ -17,7 +17,7 @@ class ProductRequest extends FormRequest
     {
         $productId = $this->route('product')?->id;
 
-        return [
+        $rules = [
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
             'sku' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9\-_]+$/', Rule::unique('products', 'sku')->ignore($productId)],
             'name' => ['required', 'string', 'max:150'],
@@ -42,7 +42,7 @@ class ProductRequest extends FormRequest
 
             // Variants: one row per size. A blank price means "not confirmed yet" (not purchasable).
             'variants' => ['required', 'array', 'min:1', 'max:10'],
-            'variants.*.id' => ['nullable', 'integer'],
+            'variants.*.id' => ['nullable', 'integer', Rule::exists('product_variants', 'id')->where('product_id', $productId)],
             'variants.*.name' => ['required', 'string', 'max:80'],
             'variants.*.size_ml' => ['nullable', 'integer', 'min:1', 'max:5000'],
             'variants.*.sku' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9\-_]+$/', 'distinct'],
@@ -55,6 +55,24 @@ class ProductRequest extends FormRequest
             // Images: real raster images only, size-limited. Stored outside PHP execution paths.
             'images' => ['nullable', 'array', 'max:8'],
             'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:3072', 'dimensions:min_width=300,min_height=300'],
+        ];
+
+        $ownedVariantIds = $this->route('product')?->variants()->pluck('id') ?? collect();
+        foreach ((array) $this->input('variants', []) as $index => $variant) {
+            if (! is_array($variant)) {
+                continue;
+            }
+            $ownedId = $ownedVariantIds->first(fn ($id) => $id === ($variant['id'] ?? null) || (string) $id === ($variant['id'] ?? null));
+            $rules["variants.$index.sku"] = [...$rules['variants.*.sku'], Rule::unique('product_variants', 'sku')->ignore($ownedId)];
+        }
+
+        return $rules;
+    }
+
+    public function messages(): array
+    {
+        return [
+            'variants.*.sku.unique' => 'This size SKU is already in use. Enter a different SKU, or leave it blank to generate one from the product SKU.',
         ];
     }
 
@@ -72,7 +90,16 @@ class ProductRequest extends FormRequest
         if ($slug !== '' && $slug !== null) {
             $this->merge(['slug' => strtolower((string) $slug)]);
         }
-        $variants = collect($this->input('variants', []))->map(function ($v) {
+        $productSku = is_string($this->input('sku')) ? trim($this->input('sku')) : '';
+        $variants = collect($this->input('variants', []))->values()->map(function ($v, $index) use ($productSku) {
+            if (! is_array($v)) {
+                return $v;
+            }
+            $suffix = '-'.($index + 1);
+            // Repair the old form's "-1" placeholder for new sizes; preserve existing saved SKUs.
+            if ($productSku !== '' && (blank($v['sku'] ?? null) || (empty($v['id']) && $v['sku'] === $suffix))) {
+                $v['sku'] = substr($productSku, 0, 64 - strlen($suffix)).$suffix;
+            }
             $v['is_active'] = filter_var($v['is_active'] ?? true, FILTER_VALIDATE_BOOLEAN);
 
             return $v;

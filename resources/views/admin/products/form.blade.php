@@ -8,7 +8,7 @@
 <form id="product-form" method="post" enctype="multipart/form-data"
       action="{{ $isNew ? route('admin.products.store') : route('admin.products.update', $product) }}"
       class="grid gap-8 xl:grid-cols-3"
-      x-data="{ variants: {{ $variants->count() }} }">
+      x-data="{ variants: {{ max($variants->count(), count(old('variants', []))) }} }">
     @csrf
     @unless($isNew) @method('PUT') @endunless
 
@@ -43,25 +43,25 @@
                     <legend class="px-2 text-xs text-gold">Size {{ $i + 1 }}</legend>
                     <input type="hidden" name="variants[{{ $i }}][id]" value="{{ $v->id }}">
                     <div class="sm:col-span-2"><label class="label" for="v-name-{{ $i }}">Label</label><input id="v-name-{{ $i }}" name="variants[{{ $i }}][name]" class="input" value="{{ old("variants.$i.name", $v->name ?? '8 ml') }}" required></div>
-                    <div><label class="label" for="v-sku-{{ $i }}">SKU</label><input id="v-sku-{{ $i }}" name="variants[{{ $i }}][sku]" class="input" value="{{ old("variants.$i.sku", $v->sku ?? $product->sku.'-'.($i+1)) }}" required></div>
+                    <div><label class="label" for="v-sku-{{ $i }}">SKU</label><input id="v-sku-{{ $i }}" name="variants[{{ $i }}][sku]" class="input" value="{{ old("variants.$i.sku", $v->sku) }}" placeholder="Auto from product SKU" maxlength="64">@error("variants.$i.sku")<p class="field-error">{{ $message }}</p>@enderror</div>
                     <div><label class="label" for="v-ml-{{ $i }}">Size (ml)</label><input id="v-ml-{{ $i }}" name="variants[{{ $i }}][size_ml]" type="number" min="1" class="input" value="{{ old("variants.$i.size_ml", $v->size_ml) }}"></div>
                     <div><label class="label" for="v-price-{{ $i }}">Price (₹)</label><input id="v-price-{{ $i }}" name="variants[{{ $i }}][price]" type="number" step="0.01" min="0" class="input" value="{{ old("variants.$i.price", $v->price) }}"></div>
                     <div><label class="label" for="v-sale-{{ $i }}">Sale price (₹)</label><input id="v-sale-{{ $i }}" name="variants[{{ $i }}][sale_price]" type="number" step="0.01" min="0" class="input" value="{{ old("variants.$i.sale_price", $v->sale_price) }}"></div>
                     <div><label class="label" for="v-stock-{{ $i }}">Stock</label><input id="v-stock-{{ $i }}" name="variants[{{ $i }}][stock]" type="number" min="0" class="input" value="{{ old("variants.$i.stock", $v->stock) }}" required></div>
                     <div><label class="label" for="v-low-{{ $i }}">Low-stock alert at</label><input id="v-low-{{ $i }}" name="variants[{{ $i }}][low_stock_threshold]" type="number" min="0" class="input" value="{{ old("variants.$i.low_stock_threshold", $v->low_stock_threshold) }}"></div>
-                    <input type="hidden" name="variants[{{ $i }}][is_active]" value="0"><label class="flex items-center gap-2 self-end text-sm sm:col-span-2"><input type="checkbox" name="variants[{{ $i }}][is_active]" value="1" class="accent-[#C8A24D]" @checked($v->is_active ?? true)> Active (shown to shoppers)</label>
+                    <input type="hidden" name="variants[{{ $i }}][is_active]" value="0"><label class="flex items-center gap-2 self-end text-sm sm:col-span-2"><input type="checkbox" name="variants[{{ $i }}][is_active]" value="1" class="accent-[#C8A24D]" @checked(old("variants.$i.is_active", $v->is_active ?? true))> Active (shown to shoppers)</label>
                 </fieldset>
             @endforeach
             @for($j = $variants->count(); $j < 10; $j++)
                 <fieldset class="grid gap-4 border border-dashed border-line p-4 sm:grid-cols-6" x-show="{{ $j }} < variants" :disabled="{{ $j }} >= variants" x-cloak>
                     <legend class="px-2 text-xs text-gold">Size {{ $j + 1 }}</legend>
-                    <div class="sm:col-span-2"><label class="label" for="n-name-{{ $j }}">Label</label><input id="n-name-{{ $j }}" name="variants[{{ $j }}][name]" class="input" placeholder="e.g. 8 ml"></div>
-                    <div><label class="label" for="n-sku-{{ $j }}">SKU</label><input id="n-sku-{{ $j }}" name="variants[{{ $j }}][sku]" class="input"></div>
-                    <div><label class="label" for="n-ml-{{ $j }}">Size (ml)</label><input id="n-ml-{{ $j }}" name="variants[{{ $j }}][size_ml]" type="number" min="1" class="input"></div>
-                    <div><label class="label" for="n-price-{{ $j }}">Price (₹)</label><input id="n-price-{{ $j }}" name="variants[{{ $j }}][price]" type="number" step="0.01" min="0" class="input"></div>
-                    <div><label class="label" for="n-sale-{{ $j }}">Sale price (₹)</label><input id="n-sale-{{ $j }}" name="variants[{{ $j }}][sale_price]" type="number" step="0.01" min="0" class="input"></div>
-                    <div><label class="label" for="n-stock-{{ $j }}">Stock</label><input id="n-stock-{{ $j }}" name="variants[{{ $j }}][stock]" type="number" min="0" class="input" value="0"></div>
-                    <input type="hidden" name="variants[{{ $j }}][is_active]" value="0"><label class="flex items-center gap-2 self-end text-sm sm:col-span-2"><input type="checkbox" name="variants[{{ $j }}][is_active]" value="1" class="accent-[#C8A24D]" checked> Active (shown to shoppers)</label>
+                    <div class="sm:col-span-2"><label class="label" for="n-name-{{ $j }}">Label</label><input id="n-name-{{ $j }}" name="variants[{{ $j }}][name]" class="input" placeholder="e.g. 8 ml" value="{{ old("variants.$j.name") }}"></div>
+                    <div><label class="label" for="n-sku-{{ $j }}">SKU</label><input id="n-sku-{{ $j }}" name="variants[{{ $j }}][sku]" class="input" value="{{ old("variants.$j.sku") }}" placeholder="Auto from product SKU" maxlength="64">@error("variants.$j.sku")<p class="field-error">{{ $message }}</p>@enderror</div>
+                    <div><label class="label" for="n-ml-{{ $j }}">Size (ml)</label><input id="n-ml-{{ $j }}" name="variants[{{ $j }}][size_ml]" type="number" min="1" class="input" value="{{ old("variants.$j.size_ml") }}"></div>
+                    <div><label class="label" for="n-price-{{ $j }}">Price (₹)</label><input id="n-price-{{ $j }}" name="variants[{{ $j }}][price]" type="number" step="0.01" min="0" class="input" value="{{ old("variants.$j.price") }}"></div>
+                    <div><label class="label" for="n-sale-{{ $j }}">Sale price (₹)</label><input id="n-sale-{{ $j }}" name="variants[{{ $j }}][sale_price]" type="number" step="0.01" min="0" class="input" value="{{ old("variants.$j.sale_price") }}"></div>
+                    <div><label class="label" for="n-stock-{{ $j }}">Stock</label><input id="n-stock-{{ $j }}" name="variants[{{ $j }}][stock]" type="number" min="0" class="input" value="{{ old("variants.$j.stock", 0) }}"></div>
+                    <input type="hidden" name="variants[{{ $j }}][is_active]" value="0"><label class="flex items-center gap-2 self-end text-sm sm:col-span-2"><input type="checkbox" name="variants[{{ $j }}][is_active]" value="1" class="accent-[#C8A24D]" @checked(old("variants.$j.is_active", true))> Active (shown to shoppers)</label>
                 </fieldset>
             @endfor
         </section>

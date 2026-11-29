@@ -11,6 +11,126 @@ use Tests\FeatureTestCase;
 
 class AdminProductTest extends FeatureTestCase
 {
+    public function test_new_variant_sku_is_blank_and_optional_in_the_form(): void
+    {
+        $response = $this->actingAs($this->admin())->get('/admin/products/create')->assertOk();
+        $dom = new \DOMDocument;
+        @$dom->loadHTML($response->getContent());
+        $input = (new \DOMXPath($dom))->query('//input[@id="v-sku-0"]')->item(0);
+
+        $this->assertSame('', $input->getAttribute('value'));
+        $this->assertFalse($input->hasAttribute('required'));
+    }
+
+    public function test_blank_variant_skus_are_generated_from_the_product_sku(): void
+    {
+        $payload = $this->productPayload();
+        $payload['variants'][0]['sku'] = '';
+        $payload['variants'][] = array_merge($payload['variants'][0], ['name' => '12 ml', 'size_ml' => 12]);
+
+        $this->actingAs($this->admin())->post('/admin/products', $payload)->assertSessionHasNoErrors();
+
+        $product = Product::query()->where('sku', $payload['sku'])->firstOrFail();
+        $this->assertSame(['TEST-OUD-8-1', 'TEST-OUD-8-2'], $product->variants()->pluck('sku')->all());
+    }
+
+    public function test_legacy_new_variant_placeholder_does_not_collide_with_an_existing_minus_one_sku(): void
+    {
+        $existing = $this->sellableVariant();
+        $existing->update(['sku' => '-1']);
+        $payload = $this->productPayload();
+        $payload['variants'][0]['sku'] = '-1';
+
+        $this->actingAs($this->admin())->post('/admin/products', $payload)->assertSessionHasNoErrors();
+
+        $product = Product::query()->where('sku', $payload['sku'])->firstOrFail();
+        $this->assertSame('TEST-OUD-8-1', $product->variants()->firstOrFail()->sku);
+        $this->assertSame('-1', $existing->fresh()->sku);
+    }
+
+    public function test_duplicate_variant_sku_is_a_validation_error_instead_of_a_database_error(): void
+    {
+        $existing = $this->sellableVariant();
+        $payload = $this->productPayload();
+        $payload['variants'][0]['sku'] = $existing->sku;
+
+        $this->actingAs($this->admin())->post('/admin/products', $payload)
+            ->assertSessionHasErrors('variants.0.sku');
+
+        $this->assertDatabaseMissing('products', ['sku' => $payload['sku']]);
+        $this->assertSame(10, $existing->fresh()->stock);
+    }
+
+    public function test_duplicate_variant_sku_on_update_leaves_existing_data_unchanged(): void
+    {
+        $existing = $this->sellableVariant();
+        $other = $this->sellableVariant();
+        $product = $existing->product;
+        $payload = $this->productPayload(['sku' => $product->sku]);
+        $payload['variants'][0]['id'] = $existing->id;
+        $payload['variants'][0]['sku'] = $other->sku;
+
+        $this->actingAs($this->admin())->put(route('admin.products.update', $product), $payload)
+            ->assertSessionHasErrors('variants.0.sku');
+
+        $this->assertSame($existing->sku, $existing->fresh()->sku);
+        $this->assertSame(10, $existing->fresh()->stock);
+    }
+
+    public function test_another_products_variant_id_cannot_bypass_sku_validation(): void
+    {
+        $existing = $this->sellableVariant();
+        $other = $this->sellableVariant();
+        $payload = $this->productPayload(['sku' => $existing->product->sku]);
+        $payload['variants'][0]['id'] = $other->id;
+        $payload['variants'][0]['sku'] = $other->sku;
+
+        $this->actingAs($this->admin())->put(route('admin.products.update', $existing->product), $payload)
+            ->assertSessionHasErrors(['variants.0.id', 'variants.0.sku']);
+    }
+
+    public function test_generated_variant_sku_fits_the_limit_for_long_product_skus(): void
+    {
+        $payload = $this->productPayload(['sku' => str_repeat('A', 64)]);
+        $payload['variants'][0]['sku'] = '';
+
+        $this->actingAs($this->admin())->post('/admin/products', $payload)->assertSessionHasNoErrors();
+
+        $product = Product::query()->where('sku', $payload['sku'])->firstOrFail();
+        $this->assertSame(str_repeat('A', 62).'-1', $product->variants()->firstOrFail()->sku);
+    }
+
+    public function test_duplicate_skus_in_the_same_submission_remain_invalid(): void
+    {
+        $payload = $this->productPayload();
+        $payload['variants'][] = array_merge($payload['variants'][0], ['name' => '12 ml', 'size_ml' => 12]);
+
+        $this->actingAs($this->admin())->post('/admin/products', $payload)
+            ->assertSessionHasErrors(['variants.0.sku', 'variants.1.sku']);
+    }
+
+    public function test_validation_error_preserves_added_sizes_and_their_values(): void
+    {
+        $existing = $this->sellableVariant();
+        $payload = $this->productPayload();
+        $payload['variants'][] = [
+            'name' => '12 ml', 'sku' => $existing->sku, 'size_ml' => 12,
+            'price' => '159.00', 'sale_price' => '149.00', 'stock' => 7, 'is_active' => '0',
+        ];
+        $this->actingAs($this->admin())->from('/admin/products/create')->post('/admin/products', $payload)
+            ->assertRedirect('/admin/products/create')->assertSessionHasErrors('variants.1.sku');
+
+        $response = $this->get('/admin/products/create')->assertOk();
+        $dom = new \DOMDocument;
+        @$dom->loadHTML($response->getContent());
+        $xpath = new \DOMXPath($dom);
+        $this->assertStringContainsString('variants: 2', $xpath->query('//form[@id="product-form"]')->item(0)->getAttribute('x-data'));
+        foreach (['n-name-1' => '12 ml', 'n-sku-1' => $existing->sku, 'n-ml-1' => '12', 'n-price-1' => '159.00', 'n-sale-1' => '149.00', 'n-stock-1' => '7'] as $id => $value) {
+            $this->assertSame($value, $xpath->query('//input[@id="'.$id.'"]')->item(0)->getAttribute('value'));
+        }
+        $this->assertFalse($xpath->query('//input[@type="checkbox" and @name="variants[1][is_active]"]')->item(0)->hasAttribute('checked'));
+    }
+
     public function test_new_product_form_defaults_to_active(): void
     {
         $this->actingAs($this->admin())->get('/admin/products/create')
