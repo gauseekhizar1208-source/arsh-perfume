@@ -14,6 +14,7 @@
     @stack('head')
 </head>
 <body class="storefront admin-app min-h-screen" x-data="{ nav: false, desktop: window.innerWidth >= 1024, toggleNav() { this.nav = !this.nav; this.$nextTick(() => this.nav ? this.$refs.sideClose.focus() : this.$refs.menuToggle.focus()); } }" @resize.window="desktop = window.innerWidth >= 1024; if(desktop) nav = false" @keydown.escape.window="if(nav) toggleNav()" :class="{ 'admin-drawer-open': nav && !desktop }">
+<x-page-loader />
 <a href="#admin-main" class="admin-skip">Skip to main content</a>
 <div class="admin-shell">
     <div x-cloak x-show="nav && !desktop" class="admin-backdrop" @click="toggleNav()" aria-hidden="true"></div>
