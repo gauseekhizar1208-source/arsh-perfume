@@ -60,6 +60,10 @@ class ProductRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        if ($this->isMethod('post')) {
+            $this->merge(['status' => $this->input('status', Product::STATUS_ACTIVE)]);
+        }
+
         // Derive the slug from the name when left blank, so the unique rule
         // catches duplicates instead of the database throwing a 500.
         $slug = $this->filled('slug')

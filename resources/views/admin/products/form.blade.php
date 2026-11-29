@@ -5,7 +5,7 @@
 @section('heading', $isNew ? 'New product' : $product->name)
 
 @section('content')
-<form method="post" enctype="multipart/form-data"
+<form id="product-form" method="post" enctype="multipart/form-data"
       action="{{ $isNew ? route('admin.products.store') : route('admin.products.update', $product) }}"
       class="grid gap-8 xl:grid-cols-3"
       x-data="{ variants: {{ $variants->count() }} }">
@@ -87,9 +87,9 @@
                             <img src="{{ $img->url }}" alt="" class="aspect-square w-full border border-line object-cover">
                             <div class="flex justify-between">
                                 @if($img->is_primary)<span class="badge-gold">Primary</span>@else
-                                    <form method="post" action="{{ route('admin.products.images.primary', [$product, $img]) }}">@csrf @method('PATCH')<button class="text-gold hover:underline">Make primary</button></form>
+                                    <button type="submit" form="product-image-primary-{{ $img->id }}" class="text-gold hover:underline">Make primary</button>
                                 @endif
-                                <form method="post" action="{{ route('admin.products.images.destroy', [$product, $img]) }}">@csrf @method('DELETE')<button class="text-muted hover:text-danger">Remove</button></form>
+                                <button type="submit" form="product-image-remove-{{ $img->id }}" class="text-muted hover:text-danger">Remove</button>
                             </div>
                         </li>
                     @endforeach
@@ -133,7 +133,7 @@
             <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_featured" value="1" class="accent-[#C8A24D]" @checked($product->is_featured)> Featured on homepage</label>
             <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_bestseller" value="1" class="accent-[#C8A24D]" @checked($product->is_bestseller)> Bestseller</label>
             <div><label class="label" for="owner_notes">Internal notes (not shown publicly)</label><textarea id="owner_notes" name="owner_notes" rows="3" class="input">{{ old('owner_notes', $product->owner_notes) }}</textarea></div>
-            <button class="btn-gold w-full">{{ $isNew ? 'Create product' : 'Save changes' }}</button>
+            <button type="submit" class="btn-gold w-full">{{ $isNew ? 'Create product' : 'Save changes' }}</button>
             @unless($isNew)
                 <a href="{{ route('product.show', $product) }}" class="btn-ghost w-full" target="_blank" rel="noopener">View on storefront</a>
             @endunless
@@ -153,4 +153,14 @@
         </div>
     </aside>
 </form>
+
+{{-- Image actions use separate forms so the product status and save button stay in the product form. --}}
+@unless($isNew)
+    @foreach($product->images as $img)
+        @unless($img->is_primary)
+            <form id="product-image-primary-{{ $img->id }}" method="post" action="{{ route('admin.products.images.primary', [$product, $img]) }}">@csrf @method('PATCH')</form>
+        @endunless
+        <form id="product-image-remove-{{ $img->id }}" method="post" action="{{ route('admin.products.images.destroy', [$product, $img]) }}">@csrf @method('DELETE')</form>
+    @endforeach
+@endunless
 @endsection

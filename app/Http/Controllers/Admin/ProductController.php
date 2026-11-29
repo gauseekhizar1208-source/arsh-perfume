@@ -50,7 +50,7 @@ class ProductController extends Controller
     public function create(): View
     {
         return view('admin.products.form', [
-            'product' => new Product(['status' => Product::STATUS_DRAFT]),
+            'product' => new Product(['status' => Product::STATUS_ACTIVE]),
             'variants' => collect([new ProductVariant(['is_active' => true, 'stock' => 0, 'low_stock_threshold' => setting('default_low_stock_threshold', 5)])]),
             'categories' => Category::query()->ordered()->get(),
             'missing' => ['Save the product first to see what is still missing.'],
