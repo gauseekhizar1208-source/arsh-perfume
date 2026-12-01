@@ -28,3 +28,21 @@
     .storefront .store-header .brand-symbol { width:32px; height:32px; }
     .storefront .store-header .brand-wordmark { font-size:26px; }
 }
+
+/* ── Home unslop: the real product leads the hero, flat ground, no watermarks ── */
+.atelier-hero::before { content: none; }
+.house-story::after { content: none; }
+.storefront .hero-copy h1 { font-size: clamp(46px, 5.2vw, 80px); line-height: 1.02; text-wrap: balance; }
+.hero-description { max-width: 420px; font-size: 15px; line-height: 1.7; color: #cdbfa8; }
+.hero-product { display: block; height: 100%; border: 1px solid var(--color-line); border-radius: 14px; overflow: hidden; background: #0c0b09; }
+.hero-product img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.hero-product:hover img { transform: scale(1.03); }
+@media (max-width: 767px) {
+  .storefront .hero-copy h1 { font-size: clamp(38px, 10.5vw, 54px); }
+  .hero-description { font-size: 14px; }
+  .hero-art:has(.hero-product) { height: auto; aspect-ratio: 1; margin: 28px 0 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .hero-product img { transition: none; } }
+/* product photos come in different shapes: square frames keep the card rows aligned */
+.storefront .home-product-grid .product-card .product-image img { aspect-ratio: 1; height: auto; object-fit: cover; }
+.service-grid p { font-size: 13px; }

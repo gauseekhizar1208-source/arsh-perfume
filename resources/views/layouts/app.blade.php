@@ -6,8 +6,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php
         $seoSite = setting('business_name', 'Arsh Perfume');
-        $seoTitle = trim($__env->yieldContent('title')) ?: $seoSite.' | '.setting('tagline');
-        $seoDesc = trim($__env->yieldContent('meta_description')) ?: 'Premium attars, roll-on perfumes and fragrance oils from Arsh Perfume. Feel the best quality.';
+        // yieldContent() returns escaped text and {{ }} escapes again, so decode once (else "&" shows as "&amp;")
+        $seoTitle = html_entity_decode(trim($__env->yieldContent('title')), ENT_QUOTES | ENT_HTML5, 'UTF-8') ?: $seoSite.' | '.setting('tagline');
+        $seoDesc = html_entity_decode(trim($__env->yieldContent('meta_description')), ENT_QUOTES | ENT_HTML5, 'UTF-8') ?: 'Attars, roll-on perfumes and fragrance oils from Arsh Perfume, delivered across India.';
         $seoImage = trim($__env->yieldContent('og_image')) ?: asset('images/brand/arsh.jpg');
     @endphp
     <title>{{ $seoTitle }}</title>
@@ -37,7 +38,7 @@
 <x-page-loader />
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-gold focus:px-4 focus:py-2 focus:text-ink">Skip to content</a>
 
-<div class="announcement">A world of fragrance. A scent that's yours. <a href="{{ route('shop') }}">Discover Arsh &rarr;</a></div>
+<div class="announcement">Delivered across India, with order tracking. <a href="{{ route('track-order') }}">Track an order &rarr;</a></div>
 <header class="store-header sticky top-0 z-40 border-b border-line" x-data="{ open: false }" @keydown.escape.window="open = false">
     <div class="container-x flex h-20 items-center justify-between gap-6">
         <a href="{{ route('home') }}" class="flex items-center gap-3" aria-label="{{ setting('business_name') }} home">
@@ -153,6 +154,10 @@
             @if(setting('contact_phone'))<p class="mb-2"><a class="hover:text-gold" href="tel:{{ setting('contact_phone') }}">{{ setting('contact_phone') }}</a></p>@endif
             @if(setting('business_hours'))<p>{{ setting('business_hours') }}</p>@endif
             @if(setting('gstin'))<p class="mt-3 text-xs">GSTIN: {{ setting('gstin') }}</p>@endif
+            @unless(setting('business_address') || setting('contact_email') || setting('contact_phone'))
+                {{-- no contact details set in admin yet: point to the ways that do work --}}
+                <ul class="space-y-2"><li><a class="hover:text-gold" href="{{ route('contact') }}">Contact form</a></li><li><a class="hover:text-gold" href="https://wa.me/{{ preg_replace('/\D/', '', (string) config('arsh.whatsapp_number')) }}" target="_blank" rel="noopener">WhatsApp</a></li></ul>
+            @endunless
         </div>
     </div>
     <div class="border-t border-line">
