@@ -46,7 +46,7 @@
     <div class="container-x hero-grid">
         <div class="hero-copy">
             <h1 id="hero-title">Attars and roll&#8209;on perfumes, <em>delivered across India.</em></h1>
-            <p class="hero-description">@if($fromPrice)From {{ money($fromPrice) }}. @endif Pay by UPI at checkout, or order on WhatsApp.</p>
+            <p class="hero-description">@if($fromPrice)From {{ money($fromPrice) }}. @endif Add to your cart and place the order on WhatsApp.</p>
             <div class="hero-actions"><a href="{{ route('shop') }}" class="btn-gold">Shop all attars <span aria-hidden="true">&rarr;</span></a><a href="{{ $waLink }}" class="text-link" target="_blank" rel="noopener">Order on WhatsApp <span aria-hidden="true">&nearr;</span></a></div>
         </div>
         <div class="hero-art">
@@ -84,7 +84,7 @@
 @endif
 @if(setting('home_show_why_choose'))
 <section class="house-story"><div class="container-x story-grid"><div><h2>Our own attars,<br><em>sold direct.</em></h2></div><div><p>Arsh sells its attars, roll-ons and fragrance oils here and on WhatsApp, with nobody in between.</p><a class="text-link" href="{{ route('pages.about') }}">About Arsh &nearr;</a></div></div></section>
-<div class="container-x service-grid">@foreach([['01', 'Order online or on WhatsApp', 'Check out here, or send us a message and we take the order.'], ['02', 'Pay by UPI', 'Scan the UPI code at checkout with any UPI app.'], ['03', 'Track your parcel', 'Delivery across India. Follow it with your order number.']] as [$number, $title, $copy])<div><span>{{ $number }}</span><h3>{{ $title }}</h3><p>{{ $copy }}</p></div>@endforeach</div>
+<div class="container-x service-grid">@foreach([['01', 'Order online or on WhatsApp', 'Check out here, or send us a message and we take the order.'], ['02', 'Pay in the chat', 'We confirm your order and the payment details with you on WhatsApp.'], ['03', 'Track your parcel', 'Delivery across India. Follow it with your order number.']] as [$number, $title, $copy])<div><span>{{ $number }}</span><h3>{{ $title }}</h3><p>{{ $copy }}</p></div>@endforeach</div>
 @endif
 @if(setting('home_show_reviews') && $reviews->isNotEmpty())
 <section class="container-x section-space"><div class="section-heading"><div><p class="eyebrow">SCENT STORIES</p><h2 class="section-title">In their own words.</h2></div></div><div class="grid gap-6 md:grid-cols-3">@foreach($reviews->take(3) as $review)<figure class="review-card"><p class="review-rating" aria-label="{{ $review->rating }} out of 5 stars">{{ str_repeat('★', $review->rating) }}</p><blockquote>&ldquo;{{ $review->body }}&rdquo;</blockquote><figcaption>{{ $review->user->name }}<a href="{{ route('product.show', $review->product) }}">{{ $review->product->name }}</a></figcaption></figure>@endforeach</div></section>

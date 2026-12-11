@@ -10,10 +10,9 @@ class StorefrontTest extends FeatureTestCase
     public function test_home_renders_with_empty_catalogue_and_newsletter_consent(): void
     {
         $this->get('/')->assertOk()
-            ->assertSee('Feel The')
-            ->assertSee('Best Quality.')
-            ->assertSee('data-fragrance-scene', false)
-            ->assertSee('aria-label="Rotate the fragrance bottle"', false)
+            ->assertSee('id="hero-title"', false)
+            ->assertSee('delivered across India.')
+            ->assertDontSee('Pay by UPI')
             ->assertSee('name="consent"', false)
             ->assertSee('id="mobile-search"', false);
     }

@@ -18,6 +18,7 @@ class PaymentWebhookTest extends FeatureTestCase
     /** Creates an unpaid Razorpay order and returns [order, gatewayOrderId]. */
     private function onlineOrder(): array
     {
+        $this->allowRetiredPaymentMethods();
         $variant = $this->sellableVariant(stock: 5, price: '100.00');
         $user = $this->customer();
         $this->actingAs($user)->post('/cart/items', ['variant_id' => $variant->id]);
@@ -88,7 +89,8 @@ class PaymentWebhookTest extends FeatureTestCase
         $this->send('evt_wrong', $this->capturedPayload($gw, 100))->assertOk()->assertSee('rejected');
 
         $this->assertSame('pending', $order->fresh()->payment_status);
-        $this->assertSame('pending', Payment::query()->where('order_id', $order->id)->firstOrFail()->status);
+        // payment rows start as 'created' and only change on a verified, matching capture
+        $this->assertSame('created', Payment::query()->where('order_id', $order->id)->firstOrFail()->status);
     }
 
     public function test_checkout_callback_with_forged_signature_is_refused(): void

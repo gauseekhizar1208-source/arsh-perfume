@@ -19,23 +19,36 @@ class CheckoutTest extends FeatureTestCase
         $this->assertDatabaseCount('cart_items', 0);
     }
 
-    public function test_cash_on_delivery_order_reduces_stock_and_clears_cart(): void
+    public function test_whatsapp_order_reduces_stock_and_clears_cart(): void
     {
         $variant = $this->sellableVariant(stock: 10, price: '100.00');
 
         $this->post('/cart/items', ['variant_id' => $variant->id, 'quantity' => 2]);
-        $response = $this->post('/checkout', $this->checkoutData('cod'));
+        $response = $this->post('/checkout', $this->checkoutData());
 
         $order = Order::query()->firstOrFail();
-        $response->assertRedirect(route('order.success', ['order' => $order->order_number]));
+        $response->assertRedirect($order->whatsappOrderUrl());
 
         $this->assertSame('pending', $order->status);
-        $this->assertSame('cod', $order->payment_method);
+        $this->assertSame('whatsapp', $order->payment_method);
         $this->assertSame('pending', $order->payment_status);
         $this->assertSame('200.00', $order->grand_total);
         $this->assertSame(8, $variant->fresh()->stock);
         $this->assertDatabaseCount('cart_items', 0);
         $this->assertDatabaseHas('inventory_movements', ['product_variant_id' => $variant->id, 'type' => 'sale', 'quantity_change' => -2]);
+    }
+
+    public function test_retired_payment_methods_are_refused_at_checkout(): void
+    {
+        $variant = $this->sellableVariant(stock: 5);
+        $this->post('/cart/items', ['variant_id' => $variant->id]);
+
+        foreach (['cod', 'razorpay', 'upi'] as $method) {
+            $this->post('/checkout', $this->checkoutData($method))->assertSessionHas('error');
+        }
+
+        $this->assertDatabaseCount('orders', 0);
+        $this->assertSame(5, $variant->fresh()->stock);
     }
 
     public function test_order_item_keeps_price_snapshot(): void

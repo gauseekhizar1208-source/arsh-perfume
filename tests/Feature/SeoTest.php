@@ -53,4 +53,15 @@ class SeoTest extends FeatureTestCase
         $this->get('/robots.txt')->assertOk()->assertSee('Sitemap:');
         $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml');
     }
+
+    public function test_sitemap_survives_rows_without_timestamps(): void
+    {
+        $product = $this->sellableVariant()->product;
+        \Illuminate\Support\Facades\DB::table('products')->where('id', $product->id)->update(['updated_at' => null]);
+
+        $xml = $this->get('/sitemap.xml')->assertOk()->getContent();
+        $this->assertStringStartsWith('<?xml version="1.0" encoding="UTF-8"?>', $xml);
+        $this->assertStringContainsString(route('product.show', $product), $xml);
+        $this->assertNotFalse(simplexml_load_string($xml));
+    }
 }

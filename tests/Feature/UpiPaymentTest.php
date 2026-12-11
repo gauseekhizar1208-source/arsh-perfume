@@ -20,12 +20,13 @@ class UpiPaymentTest extends FeatureTestCase
 
     private function placeUpi(): Order
     {
+        // Checkout no longer offers UPI; this recreates a legacy UPI order that is still settled via live routes.
+        $this->allowRetiredPaymentMethods();
         $variant = $this->sellableVariant(stock: 5, price: '125.50');
         $this->post('/cart/items', ['variant_id' => $variant->id, 'quantity' => 2])->assertSessionHasNoErrors();
-        $this->get('/checkout')->assertOk()->assertSee('Pay by UPI QR');
-        $response = $this->post('/checkout', $this->checkoutData('upi'));
+        $this->post('/checkout', $this->checkoutData('upi'));
         $order = Order::query()->latest('id')->firstOrFail();
-        $response->assertRedirect(route('checkout.upi', $order));
+        $this->assertSame('upi', $order->payment_method);
 
         return $order;
     }

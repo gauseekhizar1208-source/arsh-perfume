@@ -38,7 +38,13 @@ abstract class FeatureTestCase extends TestCase
         return ProductVariant::factory()->for($product)->create(['stock' => $stock, 'price' => $price]);
     }
 
-    protected function checkoutData(string $method = 'cod'): array
+    /** Lets checkout create COD/Razorpay/UPI orders, as existed before checkout became WhatsApp-only. */
+    protected function allowRetiredPaymentMethods(): void
+    {
+        $this->app->bind(\App\Services\OrderService::class, RetiredPaymentOrderService::class);
+    }
+
+    protected function checkoutData(string $method = 'whatsapp'): array
     {
         return [
             'name' => 'Test Buyer',

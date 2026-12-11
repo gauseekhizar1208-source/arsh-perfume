@@ -61,7 +61,7 @@ class GoogleLoginTest extends FeatureTestCase
         $this->get('/register')->assertOk()->assertSee('Continue with Google');
         $this->get(route('auth.google'))->assertRedirect(route('login'))->assertSessionHas('error');
         $user = $this->customer();
-        $this->post('/login', ['email' => $user->email, 'password' => 'password-123'])->assertRedirect(route('account'));
+        $this->post('/login', ['email' => $user->email, 'password' => 'password-123'])->assertRedirect(route('home'));
         $this->assertAuthenticatedAs($user);
     }
 
@@ -103,7 +103,7 @@ class GoogleLoginTest extends FeatureTestCase
         $user = $this->customer();
         $user->forceFill(['google_id' => '109876543210123456789'])->save();
         $this->google(['email' => 'changed-at-google@example.com']);
-        $this->completeGoogle($this->begin())->assertRedirect(route('account'));
+        $this->completeGoogle($this->begin())->assertRedirect(route('home'));
         $this->assertAuthenticatedAs($user);
         $this->assertSame($user->email, $user->fresh()->email);
         $this->assertDatabaseCount('users', 1);
@@ -261,7 +261,7 @@ class GoogleLoginTest extends FeatureTestCase
         $this->put(route('account.password.update'), ['password' => 'NewPassword123', 'password_confirmation' => 'NewPassword123'])->assertSessionHas('status');
         $this->assertTrue($user->fresh()->password_login_enabled);
         $this->post('/logout');
-        $this->post('/login', ['email' => $user->email, 'password' => 'NewPassword123'])->assertRedirect(route('account'));
+        $this->post('/login', ['email' => $user->email, 'password' => 'NewPassword123'])->assertRedirect(route('home'));
         $this->assertAuthenticatedAs($user);
     }
 
@@ -306,7 +306,7 @@ class GoogleLoginTest extends FeatureTestCase
             'name' => 'New Customer', 'email' => 'registration@example.com',
             'password' => 'Password123', 'password_confirmation' => 'Password123',
             'google_id' => 'forged-google-id', 'password_login_enabled' => false, 'role_id' => 1,
-        ])->assertRedirect(route('account'));
+        ])->assertRedirect(route('home'));
         $user = User::query()->where('email', 'registration@example.com')->firstOrFail();
         $this->assertNull($user->google_id);
         $this->assertTrue($user->password_login_enabled);

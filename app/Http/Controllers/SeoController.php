@@ -15,14 +15,14 @@ class SeoController extends Controller
             ->map(fn ($name) => ['loc' => route($name), 'lastmod' => now()->toDateString()]);
 
         $urls = $urls->merge(
-            Category::query()->active()->get()->map(fn ($c) => ['loc' => route('collections.show', $c), 'lastmod' => $c->updated_at->toDateString()])
+            Category::query()->active()->get()->map(fn ($c) => ['loc' => route('collections.show', $c), 'lastmod' => $c->updated_at?->toDateString()])
         )->merge(
-            Product::query()->visibleInShop()->get()->map(fn ($p) => ['loc' => route('product.show', $p), 'lastmod' => $p->updated_at->toDateString()])
+            Product::query()->visibleInShop()->get()->map(fn ($p) => ['loc' => route('product.show', $p), 'lastmod' => $p->updated_at?->toDateString()])
         )->merge(
-            Page::query()->published()->get()->map(fn ($p) => ['loc' => url('/'.$p->slug), 'lastmod' => $p->updated_at->toDateString()])
+            Page::query()->published()->get()->map(fn ($p) => ['loc' => url('/'.$p->slug), 'lastmod' => $p->updated_at?->toDateString()])
         );
 
-        $xml = view('seo.sitemap', ['urls' => $urls])->render();
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n".ltrim(view('seo.sitemap', ['urls' => $urls])->render());
 
         return response($xml, 200, ['Content-Type' => 'application/xml']);
     }
