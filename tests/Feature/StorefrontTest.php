@@ -11,7 +11,9 @@ class StorefrontTest extends FeatureTestCase
     {
         $this->get('/')->assertOk()
             ->assertSee('id="hero-title"', false)
-            ->assertSee('delivered across India.')
+            ->assertSee('Best Quality.')
+            ->assertSee('data-fragrance-scene', false)
+            ->assertSee('data-bottle-rotation', false)
             ->assertDontSee('Pay by UPI')
             ->assertSee('name="consent"', false)
             ->assertSee('id="mobile-search"', false);

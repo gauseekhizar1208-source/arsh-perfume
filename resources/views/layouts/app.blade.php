@@ -38,7 +38,7 @@
 <x-page-loader />
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:bg-gold focus:px-4 focus:py-2 focus:text-ink">Skip to content</a>
 
-<div class="announcement">Delivered across India, with order tracking. <a href="{{ route('track-order') }}">Track an order &rarr;</a></div>
+<div class="announcement">A world of fragrance. A scent that's yours. <a href="{{ route('shop') }}">Discover Arsh &rarr;</a></div>
 <header class="store-header sticky top-0 z-40 border-b border-line" x-data="{ open: false }" @keydown.escape.window="open = false">
     <div class="container-x flex h-20 items-center justify-between gap-6">
         <a href="{{ route('home') }}" class="flex items-center gap-3" aria-label="{{ setting('business_name') }} home">
