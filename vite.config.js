@@ -9,6 +9,18 @@ export default defineConfig({
             refresh: true,
         }),
         tailwindcss(),
+        {
+            name: 'application-css-fallback',
+            enforce: 'post',
+            generateBundle(_, bundle) {
+                // Keep old open tabs styled after their deployment's hash is removed.
+                const stylesheet = Object.values(bundle).find(
+                    (asset) => asset.type === 'asset' && /^assets\/app-[\w-]+\.css$/.test(asset.fileName),
+                );
+                if (!stylesheet) throw new Error('Application CSS is missing from the Vite build.');
+                this.emitFile({ type: 'asset', fileName: 'assets/current.css', source: stylesheet.source });
+            },
+        },
     ],
     server: {
         watch: {
