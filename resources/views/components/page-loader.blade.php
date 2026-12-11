@@ -56,6 +56,7 @@
         overlay.classList.add('is-visible');
         fallback = setTimeout(hide, 8000);
     }
+    window.arshLoader = { show, hide }; // reused by admin sidebar navigation (resources/js/admin.js)
     function internalUrl(value) {
         try {
             const url = new URL(value, window.location.href);
