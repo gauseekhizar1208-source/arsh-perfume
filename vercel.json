@@ -12,7 +12,7 @@
     "routes": [
         {
             "src": "/build/assets/app-[A-Za-z0-9_-]+\\.css",
-            "dest": "/public/build/assets/current.css",
+            "dest": "/build/assets/current.css",
             "headers": { "Cache-Control": "no-store" }
         },
         { "src": "/build/(.*)", "dest": "/public/build/$1" },
